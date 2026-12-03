@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>День {{ date }}</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 15px; }
+        .header { background: #2c3e50; color: white; padding: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .header a { color: white; text-decoration: none; font-size: 20px; }
+        .form-container { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input[type="text"], input[type="number"] { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #27ae60; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        
+        .car-card { background: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: relative; }
+        .car-title { font-weight: bold; font-size: 18px; margin-bottom: 5px; padding-right: 30px; color: #2c3e50; }
+        
+        /* Кнопка рабочего дня */
+        .workday-btn { 
+            width: 100%; padding: 12px; border: none; border-radius: 5px; 
+            font-size: 16px; cursor: pointer; color: white; font-weight: bold;
+            background: {% if day.is_workday %}#27ae60{% else %}#3498db{% endif %};
+        }
+
+        .totals { font-weight: bold; margin-top: 10px; border-top: 1px solid #eee; padding-top: 10px; }
+        .delete-btn { background: #e74c3c; color: white; border: none; border-radius: 5px; padding: 5px 10px; cursor: pointer; text-decoration: none; font-size: 14px; }
+        .car-delete { position: absolute; top: 15px; right: 15px; }
+        .work-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px dashed #eee; }
+        .work-name { color: #2980b9; text-decoration: none; flex-grow: 1; }
+        .work-name:hover { text-decoration: underline; }
+        .work-price { margin-right: 10px; font-weight: bold; }
+        .shared-label { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; font-size: 14px; color: #555; cursor: pointer; }
+        .shared-label input { width: auto; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="/">← Назад</a>
+        <h2>День: {{ date }}</h2>
+        <div style="width: 24px;"></div>
+    </div>
+
+    <form method="POST" style="margin-bottom: 15px;">
+        <input type="hidden" name="toggle_workday" value="1">
+        <button type="submit" class="workday-btn">
+            {% if day.is_workday %}Рабочий день{% else %}Выходной{% endif %}
+        </button>
+    </form>
+
+    <div class="form-container">
+        <h3>Добавить машину</h3>
+        <form method="POST">
+            <input type="text" name="plate" placeholder="Номер (необязательно)">
+            <input type="text" name="brand" placeholder="Марка (необязательно)">
+            <input type="text" name="model" placeholder="Модель (необязательно)">
+            <button type="submit">+ Добавить машину</button>
+        </form>
+    </div>
+
+    <h3>Машины за день:</h3>
+    {% for car in day.cars %}
+        <div class="car-card">
+            <form method="POST" action="/day/{{ date }}/car/{{ loop.index0 }}/delete" class="car-delete" onsubmit="return confirm('Удалить машину?');">
+                <button type="submit" class="delete-btn">❌</button>
+            </form>
+
+            <div class="car-title">
+                {% set title_parts = [] %}
+                {% if car.plate %}{% set _ = title_parts.append(car.plate) %}{% endif %}
+                {% if car.brand %}{% set _ = title_parts.append(car.brand) %}{% endif %}
+                {% if car.model %}{% set _ = title_parts.append(car.model) %}{% endif %}
+                
+                {% if title_parts %}
+                    {{ title_parts|join(' — ') }}
+                {% else %}
+                    Без данных
+                {% endif %}
+            </div>
+            
+            <div style="margin-top: 10px;">
+                {% for work in car.works %}
+                    <div class="work-item">
+                        <a href="/day/{{ date }}/car/{{ loop.index0 }}/work/{{ loop.index0 }}/edit" class="work-name">
+                            {{ work.name }} {% if work.is_shared %}<span style="color: #e67e22;">(В паре)</span>{% endif %}
+                        </a>
+                        <span class="work-price">{{ work.price }} ₽</span>
+                        
+                        <form method="POST" action="/day/{{ date }}/car/{{ loop.index0 }}/work/{{ loop.index0 }}/delete" style="margin: 0;" onsubmit="return confirm('Удалить работу?');">
+                            <button type="submit" class="delete-btn" style="padding: 2px 6px; font-size: 12px;">✖</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <p style="color: #888;">Работ пока нет...</p>
+                {% endfor %}
+            </div>
+
+            {% set ns = namespace(total=0, my_share=0) %}
+            {% for work in car.works %}
+                {% set ns.total = ns.total + work.price %}
+                {% if work.is_shared %}
+                    {% set ns.my_share = ns.my_share + (work.price * 0.25) %}
+                {% else %}
+                    {% set ns.my_share = ns.my_share + (work.price * 0.5) %}
+                {% endif %}
+            {% endfor %}
+            
+            <div class="totals">
+                <div>Сумма работ: {{ ns.total }} ₽</div>
+                <div>Твоя доля: {{ ns.my_share }} ₽</div>
+            </div>
+
+            <form method="POST" action="/day/{{ date }}/car/{{ loop.index0 }}/add_work" style="margin-top: 15px;">
+                <input type="text" name="work_name" placeholder="Работа" required>
+                <input type="number" name="work_price" placeholder="Цена" required>
+                <label class="shared-label">
+                    <input type="checkbox" name="is_shared"> Работа в паре с напарником
+                </label>
+                <button type="submit">+ Добавить работу</button>
+            </form>
+        </div>
+    {% else %}
+        <p>Машин пока нет.</p>
+    {% endfor %}
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактировать работу</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 15px; }
+        .header { background: #2c3e50; color: white; padding: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .header a { color: white; text-decoration: none; font-size: 20px; }
+        .form-container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input[type="text"], input[type="number"] { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #f39c12; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        .shared-label { display: flex; align-items: center; gap: 5px; margin-bottom: 15px; font-size: 16px; cursor: pointer; }
+        .shared-label input { width: auto; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="/day/{{ date }}">← Назад</a>
+        <h2>Изменить работу</h2>
+        <div style="width: 24px;"></div>
+    </div>
+
+    <div class="form-container">
+        <form method="POST">
+            <label>Название работы:</label>
+            <input type="text" name="work_name" value="{{ work.name }}" required>
+            
+            <label>Цена (₽):</label>
+            <input type="number" name="work_price" value="{{ work.price }}" required>
+            
+            <label class="shared-label">
+                <input type="checkbox" name="is_shared" {% if work.is_shared %}checked{% endif %}> Работа в паре с напарником
+            </label>
+            
+            <button type="submit">Сохранить изменения</button>
+        </form>
+    </div>
+</body>
+</html>
